@@ -41,8 +41,8 @@ def payload(days=1, **dp):
 
 
 class SnapshotTests(unittest.TestCase):
-    """The recorded response from 2026-12-18; expected values equal what the previous
-    template based sensor produced for it."""
+    """The recorded response from 2026-12-18; expected values follow the website conventions
+    (daytime high, overnight low, day-half icon)."""
 
     def setUp(self):
         self.days = fc.parse_daily(SNAPSHOT, TODAY)
@@ -55,7 +55,7 @@ class SnapshotTests(unittest.TestCase):
 
     def test_values(self):
         today = self.days[0]
-        self.assertEqual((today["hi"], today["lo"]), (41, 26))
+        self.assertEqual((today["hi"], today["lo"]), (41, 23))
         self.assertEqual(today["icon"], "mdi:weather-night-partly-cloudy")
         self.assertEqual(today["condition"], "partlycloudy")
         self.assertEqual(today["phrase"], "Partly Cloudy")
@@ -73,29 +73,13 @@ class IconChoiceTests(unittest.TestCase):
     def day(self, **kw):
         return fc.parse_daily(payload(**kw), TODAY)[0]
 
-    def test_wet_half_beats_dry_half(self):
-        d = self.day(iconCode=[32, 39], precipChance=[10, 80])  # sunny day, rainy night
-        self.assertEqual(d["icon"], "mdi:weather-rainy")
-        self.assertEqual(d["chance"], 80)
+    def test_day_half_describes_the_day(self):
+        # like the website: a sunny day with a rainy night is shown as sunny
+        d = self.day(iconCode=[32, 39], precipChance=[10, 80], wxPhraseLong=["Sunny", "Rain"])
+        self.assertEqual((d["icon"], d["phrase"], d["chance"]), ("mdi:weather-sunny", "Sunny", 10))
 
-    def test_wettest_of_two_wet_halves(self):
-        d = self.day(iconCode=[39, 40], precipChance=[30, 90])  # rain, then pouring
-        self.assertEqual(d["icon"], "mdi:weather-pouring")
-
-    def test_equal_chance_keeps_first(self):
-        d = self.day(iconCode=[39, 40], precipChance=[50, 50])
-        self.assertEqual(d["icon"], "mdi:weather-rainy")
-
-    def test_amounts_override_a_dry_icon(self):
-        p = payload(); p["qpfRain"] = [0.2]
-        self.assertEqual(fc.parse_daily(p, TODAY)[0]["icon"], "mdi:weather-rainy")
-        p = payload(); p["qpfSnow"] = [2.0]
-        self.assertEqual(fc.parse_daily(p, TODAY)[0]["icon"], "mdi:weather-snowy")
-        p = payload(); p["qpfSnow"] = [2.0]; p["qpfRain"] = [0.1]
-        self.assertEqual(fc.parse_daily(p, TODAY)[0]["icon"], "mdi:weather-snowy-rainy")
-
-    def test_trace_rain_does_not_change_the_icon(self):
-        p = payload(); p["qpfRain"] = [0.004]
+    def test_rain_amount_does_not_change_the_icon(self):
+        p = payload(); p["qpfRain"] = [0.2]; p["qpfSnow"] = [2.0]
         self.assertEqual(fc.parse_daily(p, TODAY)[0]["icon"], "mdi:weather-sunny")
 
     def test_unknown_code_and_missing_halves(self):
@@ -116,10 +100,14 @@ class IconChoiceTests(unittest.TestCase):
 
 
 class FieldTests(unittest.TestCase):
-    def test_calendar_temperatures_fall_back(self):
-        p = payload(); p["calendarDayTemperatureMax"] = [None]; p["calendarDayTemperatureMin"] = [None]
-        d = fc.parse_daily(p, TODAY)[0]
+    def test_uses_daytime_high_and_overnight_low(self):
+        d = fc.parse_daily(payload(), TODAY)[0]
         self.assertEqual((d["hi"], d["lo"]), (41, 29))
+
+    def test_calendar_temperatures_are_the_fallback(self):
+        p = payload(); p["temperatureMax"] = [None]; p["temperatureMin"] = [None]
+        d = fc.parse_daily(p, TODAY)[0]
+        self.assertEqual((d["hi"], d["lo"]), (40, 30))
 
     def test_today_label_follows_the_given_date(self):
         self.assertEqual(fc.parse_daily(payload(2), "2026-12-19")[1]["day"], "Today")

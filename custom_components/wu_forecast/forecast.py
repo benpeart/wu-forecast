@@ -35,11 +35,6 @@ ICONS: dict[int, str] = {
 }
 UNKNOWN_ICON = "help-circle-outline"
 
-# Icons that mean precipitation: they win over a dry half of the day.
-WET = {"weather-rainy", "weather-pouring", "weather-snowy", "weather-snowy-heavy",
-       "weather-snowy-rainy", "weather-lightning-rainy", "weather-hail"}
-SNOWY = {"weather-snowy", "weather-snowy-heavy", "weather-snowy-rainy"}
-
 # MDI icon -> Home Assistant weather condition (for the weather entity).
 CONDITIONS: dict[str, str] = {
     "weather-sunny": "sunny", "weather-sunny-alert": "sunny", "weather-night": "clear-night",
@@ -151,37 +146,28 @@ def parse_daily(payload: Mapping[str, Any], today: str) -> list[dict[str, Any]]:
         snow = float(_at(payload.get("qpfSnow"), i) or 0)
         ice = float(_at(payload.get("qpfIce"), i) or 0)
 
-        # Prefer the wettest half of the day for the icon, so precipitation is never hidden
-        # behind a dry half.
-        wet = [p for p in parts if p["icon"] in WET]
-        if wet:
-            pick = max(wet, key=lambda p: p["chance"])  # first of equals, like a stable sort
-        elif parts:
-            pick = parts[0]
-        else:
-            pick = {"icon": UNKNOWN_ICON, "chance": 0, "k": None}
-
+        # Like the Weather Underground website: the day half describes the day (icon, phrase,
+        # chance, wind); only when the day half is already over (today, late in the day) does the
+        # night half stand in.
+        pick = parts[0] if parts else {"icon": UNKNOWN_ICON, "chance": 0, "k": None}
         icon = pick["icon"]
-        if snow > 0 and rain >= 0.01:
-            icon = "weather-snowy-rainy"
-        elif snow > 0 and icon not in SNOWY:
-            icon = "weather-snowy"
-        elif rain >= 0.01 and icon not in WET:
-            icon = "weather-rainy"
 
         k = pick["k"]
         date = (_at(payload.get("validTimeLocal"), i) or "")[:10]
-        hi = _at(payload.get("calendarDayTemperatureMax"), i)
-        lo = _at(payload.get("calendarDayTemperatureMin"), i)
+        # The website's high is the daytime high and its low is the overnight low that follows it
+        # (temperatureMin), not the lowest reading between midnight and midnight. The calendar-day
+        # values are only a fallback for when today's daytime high is already over.
+        hi = _at(payload.get("temperatureMax"), i)
+        lo = _at(payload.get("temperatureMin"), i)
         days.append({
             "day": "Today" if date == today else days_of_week[i],
             "date": date,
             "datetime": iso(_at(payload.get("validTimeLocal"), i)),
             "icon": "mdi:" + icon,
             "condition": CONDITIONS.get(icon),
-            "hi": hi if hi is not None else _at(payload.get("temperatureMax"), i),
-            "lo": lo if lo is not None else _at(payload.get("temperatureMin"), i),
-            "chance": max((p["chance"] for p in parts), default=0),
+            "hi": hi if hi is not None else _at(payload.get("calendarDayTemperatureMax"), i),
+            "lo": lo if lo is not None else _at(payload.get("calendarDayTemperatureMin"), i),
+            "chance": pick["chance"],
             "rain_in": rain,
             "snow_in": snow,
             "ice_in": ice,
