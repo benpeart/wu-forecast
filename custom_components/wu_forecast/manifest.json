@@ -1,6 +1,9 @@
 {
   "domain": "wu_forecast",
   "name": "Weather Underground Forecast",
+  "categories": [
+    "weather_alerts.forecasts"
+  ],
   "codeowners": [
     "@benpeart"
   ],
