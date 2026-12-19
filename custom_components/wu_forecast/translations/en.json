@@ -1,0 +1,94 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Weather Underground forecast",
+        "description": "Get a daily forecast with rain and snow amounts. You need a Weather Underground API key: sign in at wunderground.com, then Member Settings, API Keys. (If you upload a personal weather station, that key works.)",
+        "data": {
+          "name": "Name",
+          "api_key": "API key",
+          "location": "Location",
+          "language": "Language",
+          "station": "Station ID (optional)"
+        },
+        "data_description": {
+          "name": "Used for the device name.",
+          "location": "Where to forecast. Defaults to your Home Assistant home location; click the map to choose another.",
+          "language": "Language of the weather descriptions, such as en-US, de-DE, fr-FR or es-ES.",
+          "station": "Optional. A Weather Underground station ID such as KABCD123. If given, the forecast is for that station's coordinates and the map location is ignored. The station must be reporting."
+        }
+      },
+      "reauth_confirm": {
+        "title": "API key rejected",
+        "description": "Weather Underground rejected the API key. Enter a current key.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "reconfigure": {
+        "title": "Change API key or location",
+        "data": {
+          "api_key": "API key",
+          "location": "Location",
+          "station": "Station ID (optional)"
+        },
+        "data_description": {
+          "station": "Optional. A Weather Underground station ID such as KABCD123. If given, the forecast is for that station's coordinates and the map location is ignored. The station must be reporting."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach Weather Underground. Check the internet connection and try again.",
+      "invalid_auth": "Weather Underground rejected this API key, or the key is not allowed to use the forecast.",
+      "no_forecast": "Weather Underground did not return a forecast for this location. Check the location and language.",
+      "already_configured": "A forecast for this location is already set up.",
+      "unknown": "Unexpected error. Check the Home Assistant log for details.",
+      "station_not_found": "Weather Underground has no recent data for that station ID. Check the ID and that the station is reporting."
+    },
+    "abort": {
+      "already_configured": "A forecast for this location is already set up.",
+      "reauth_successful": "The new key was accepted.",
+      "reconfigure_successful": "The settings were updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Forecast settings",
+        "data": {
+          "interval": "Refresh every (minutes)",
+          "problem_after": "Report a problem after (minutes)",
+          "language": "Language"
+        },
+        "data_description": {
+          "interval": "How often to fetch the forecast. Weather Underground limits how many requests a key may make per day; 30 minutes uses about 50.",
+          "problem_after": "How long without a successful refresh before the problem sensor turns on and a Repairs entry appears.",
+          "language": "Language of the weather descriptions, such as en-US, de-DE, fr-FR or es-ES."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "forecast_days": {
+        "name": "Forecast"
+      }
+    },
+    "weather": {
+      "forecast": {
+        "name": "Forecast"
+      }
+    },
+    "binary_sensor": {
+      "forecast_problem": {
+        "name": "Forecast problem"
+      }
+    }
+  },
+  "issues": {
+    "forecast_stale": {
+      "title": "The Weather Underground forecast is out of date",
+      "description": "The forecast has not refreshed for over {minutes} minutes. Latest problem: {error}\n\nThe last good forecast is still shown. This entry disappears by itself after the next successful refresh."
+    }
+  }
+}
