@@ -116,6 +116,50 @@ def _at(values: Any, index: int) -> Any:
         return None
 
 
+# Output name -> API name, for everything the API says about one half of a day.
+_HALF_FIELDS = {
+    "name": "daypartName",
+    "narrative": "narrative",
+    "phrase": "wxPhraseLong",
+    "phrase_short": "wxPhraseShort",
+    "chance": "precipChance",
+    "precip_type": "precipType",
+    "temp": "temperature",
+    "heat_index": "temperatureHeatIndex",
+    "wind_chill": "temperatureWindChill",
+    "humidity": "relativeHumidity",
+    "cloud_cover": "cloudCover",
+    "wind_mph": "windSpeed",
+    "wind_bearing": "windDirection",
+    "wind_cardinal": "windDirectionCardinal",
+    "wind_phrase": "windPhrase",
+    "uv_index": "uvIndex",
+    "uv_description": "uvDescription",
+    "thunder": "thunderCategory",
+    "thunder_index": "thunderIndex",
+    "qpf_in": "qpf",
+    "rain_in": "qpfRain",
+    "snow_in": "qpfSnow",
+    "ice_in": "qpfIce",
+    "snow_range": "snowRange",
+    "qualifier": "qualifierPhrase",
+    "qualifier_code": "qualifierCode",
+    "icon_code": "iconCode",
+    "icon_code_extend": "iconCodeExtend",
+}
+
+
+def _half(dp: Mapping[str, Any], index: int) -> dict[str, Any] | None:
+    """One day or night half, or None once the API has dropped it."""
+    code = _at(dp.get("iconCode"), index)
+    if code is None:
+        return None
+    half = {name: _at(dp.get(source), index) for name, source in _HALF_FIELDS.items()}
+    half["icon"] = "mdi:" + ICONS.get(code, UNKNOWN_ICON)
+    half["condition"] = CONDITIONS.get(ICONS.get(code, UNKNOWN_ICON))
+    return half
+
+
 def parse_daily(payload: Mapping[str, Any], today: str) -> list[dict[str, Any]]:
     """Turn the API payload into one dict per day.
 
@@ -179,6 +223,14 @@ def parse_daily(payload: Mapping[str, Any], today: str) -> list[dict[str, Any]]:
             "humidity": _at(dp.get("relativeHumidity"), k) if k is not None else None,
             "sunrise": iso(_at(payload.get("sunriseTimeLocal"), i)),
             "sunset": iso(_at(payload.get("sunsetTimeLocal"), i)),
+            "narrative": _at(payload.get("narrative"), i) or "",
+            "moon_phase": _at(payload.get("moonPhase"), i) or "",
+            "moon_phase_code": _at(payload.get("moonPhaseCode"), i) or "",
+            "moon_phase_day": _at(payload.get("moonPhaseDay"), i),
+            "moonrise": iso(_at(payload.get("moonriseTimeLocal"), i)),
+            "moonset": iso(_at(payload.get("moonsetTimeLocal"), i)),
+            "daytime": _half(dp, 2 * i),
+            "overnight": _half(dp, 2 * i + 1),
         })
     return days
 

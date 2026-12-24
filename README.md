@@ -13,10 +13,13 @@ The card follows your Home Assistant unit system. The same data with metric unit
 
 - Set up from the UI with an API key and a location (defaults to your Home Assistant home), or with a
   Weather Underground station ID whose coordinates are looked up for you.
-- A standard **weather entity** (`weather.get_forecasts`, any weather card, voice, templates).
+- A standard **weather entity** with **daily and day / night forecasts** (`weather.get_forecasts`, any
+  weather card, voice, templates), including UV index, cloud cover and feels-like temperature.
   Units follow your Home Assistant unit system automatically.
 - A **forecast sensor** whose `days` attribute carries everything per day: high / low, chance of
-  precipitation, **rain, snow and ice amounts**, a description, an icon, sunrise and sunset.
+  precipitation, **rain, snow and ice amounts**, a description and narrative, an icon, sunrise and sunset,
+  moon phase, moonrise and moonset, and `daytime` / `overnight` details (temperature, heat index, wind
+  chill, wind, cloud cover, UV, thunder risk, precipitation type and more).
 - A bundled **`custom:wu-forecast-card`**: a scrolling strip of days with coloured icons, red high and
   blue low, a droplet with the precipitation amount, and sunrise / sunset. Amounts and temperatures are
   shown in Home Assistant's configured units. The card is registered automatically; nothing to copy.

@@ -69,6 +69,26 @@ class SnapshotTests(unittest.TestCase):
             self.assertIn(needed, keys)
 
 
+class DetailTests(unittest.TestCase):
+    def test_every_api_field_is_passed_on(self):
+        days = fc.parse_daily(SNAPSHOT, TODAY)
+        sent = set(SNAPSHOT["daypart"][0])
+        # dayOrNight is what tells the two halves apart, so it is not repeated.
+        self.assertEqual(sent - set(fc._HALF_FIELDS.values()) - {"dayOrNight"}, set())
+        self.assertEqual(days[0]["moon_phase"], "Waxing Gibbous")
+        self.assertEqual(days[0]["moonrise"], "2026-12-18T12:47:12-05:00")
+        self.assertIn("Partly cloudy", days[0]["narrative"])
+
+    def test_halves(self):
+        days = fc.parse_daily(SNAPSHOT, TODAY)
+        self.assertIsNone(days[0]["daytime"])  # already over when this was recorded
+        self.assertEqual(days[0]["overnight"]["temp"], 23)
+        tomorrow = days[1]["daytime"]
+        self.assertEqual((tomorrow["name"], tomorrow["temp"], tomorrow["uv_index"]), ("Tomorrow", 35, 2))
+        self.assertEqual(tomorrow["wind_cardinal"], "WNW")
+        self.assertEqual(tomorrow["condition"], "partlycloudy")
+
+
 class IconChoiceTests(unittest.TestCase):
     def day(self, **kw):
         return fc.parse_daily(payload(**kw), TODAY)[0]

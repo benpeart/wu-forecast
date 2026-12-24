@@ -27,8 +27,10 @@ class WUForecastSensor(WUForecastEntity, SensorEntity):
 
     Each day has: day, date, datetime, icon (mdi:...), condition, hi, lo, chance (% of
     precipitation), rain_in, snow_in, ice_in, qpf_in, snow_range, phrase, wind_mph,
-    wind_bearing, humidity, sunrise, sunset. Always °F and inches; the bundled
-    ``custom:wu-forecast-card`` converts to Home Assistant's unit system.
+    wind_bearing, humidity, sunrise, sunset, narrative, moon_phase, moon_phase_code,
+    moon_phase_day, moonrise, moonset, and ``daytime`` / ``overnight`` dicts with everything
+    the API says about that half (see forecast.py; None once a half has passed). Always °F
+    and inches; the bundled ``custom:wu-forecast-card`` converts to Home Assistant's unit system.
     """
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
